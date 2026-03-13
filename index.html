@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PropDraft · Contract Manager</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #22223a;
+    --border: rgba(255,255,255,0.08);
+    --accent: #c8a96e;
+    --accent2: #e8c99e;
+    --text: #f0ede8;
+    --text-muted: rgba(240,237,232,0.5);
+    --success: #4caf82;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 20px 20px 24px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text); }
+  .history-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 14px;
+    border-radius: 50px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+  .history-btn:hover { color: var(--text); border-color: var(--accent); }
+  .subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  /* Nav Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 16px 20px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .tab {
+    padding: 10px 18px;
+    border-radius: 12px 12px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text-muted);
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .tab.active {
+    color: var(--accent);
+    background: var(--bg);
+  }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+
+  /* Main content */
+  .view { display: none; padding: 20px; }
+  .view.active { display: block; }
+
+  /* Form */
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+    margin-top: 24px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .field {
+    margin-bottom: 14px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    transition: all 0.2s;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    background: rgba(200,169,110,0.05);
+    box-shadow: 0 0 0 3px rgba(200,169,110,0.1);
+  }
+  input::placeholder { color: var(--text-muted); }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c8a96e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 40px;
+    cursor: pointer;
+  }
+  select option { background: var(--surface2); }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Toggle for furnished */
+  .toggle-group {
+    display: flex;
+    gap: 8px;
+  }
+  .toggle-opt {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    text-align: center;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .toggle-opt.selected {
+    border-color: var(--accent);
+    background: rgba(200,169,110,0.12);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Generate button */
+  .generate-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #c8a96e, #e8c99e);
+    border: none;
+    border-radius: var(--radius);
+    color: #0f0f1a;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    margin-top: 28px;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .generate-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(200,169,110,0.3); }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Action panel */
+  .action-panel {
+    display: none;
+    margin-top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .action-panel.visible { display: block; }
+  .action-header {
+    background: rgba(200,169,110,0.1);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .action-header .check { color: var(--success); font-size: 18px; }
+  .action-header .label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .action-header .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .action-buttons { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  .send-btn {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .send-btn:hover { border-color: var(--accent); background: rgba(200,169,110,0.08); }
+  .send-btn .icon { font-size: 20px; width: 24px; text-align: center; }
+  .send-btn .btn-text .title { font-weight: 600; font-size: 14px; }
+  .send-btn .btn-text .desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .send-btn.whatsapp:hover { border-color: #25d366; background: rgba(37,211,102,0.06); }
+  .send-btn.email:hover { border-color: #4285f4; background: rgba(66,133,244,0.06); }
+  .send-btn.download:hover { border-color: var(--accent); }
+
+  /* History */
+  .history-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .history-empty .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+  .history-empty p { font-size: 14px; }
+
+  .property-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .property-card:hover { border-color: var(--accent); }
+  .property-card .addr { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .property-card .meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; }
+  .property-card .meta span { display: flex; align-items: center; gap: 4px; }
+  .property-card .date-badge {
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(200,169,110,0.1);
+    padding: 3px 8px;
+    border-radius: 50px;
+    margin-top: 8px;
+    display: inline-block;
+  }
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .card-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .card-btn:hover { color: var(--text); border-color: var(--accent); }
+  .card-btn.danger:hover { color: #ff6b6b; border-color: #ff6b6b; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Loading spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(15,15,26,0.3);
+    border-top-color: #0f0f1a;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">Prop<span>Draft</span></div>
+    <button class="history-btn" onclick="switchTab('history')">📋 History</button>
+  </div>
+  <div class="subtitle">Management Agreement Generator</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-new" onclick="switchTab('new')">New Contract</button>
+  <button class="tab" id="tab-history" onclick="switchTab('history')">Saved Properties</button>
+</div>
+
+<!-- NEW CONTRACT VIEW -->
+<div class="view active" id="view-new">
+
+  <div class="section-label">Host Details</div>
+
+  <div class="field">
+    <label>Host Full Name *</label>
+    <input type="text" id="hostName" placeholder="e.g. John Smith" />
+  </div>
+
+  <div class="field">
+    <label>Company Name *</label>
+    <input type="text" id="companyName" placeholder="e.g. Smith Properties Ltd" />
+  </div>
+
+  <div class="section-label">Property Details</div>
+
+  <div class="field">
+    <label>Property Address *</label>
+    <input type="text" id="propAddress" placeholder="e.g. 12 Baker Street, London, W1U 3BH" />
+  </div>
+
+  <div class="row2">
+    <div class="field">
+      <label>Bedrooms</label>
+      <select id="beds">
+        <option value="1">1 Bed</option>
+        <option value="2" selected>2 Beds</option>
+        <option value="3">3 Beds</option>
+        <option value="4">4 Beds</option>
+        <option value="5">5 Beds</option>
+        <option value="6">6 Beds</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Bathrooms</label>
+      <select id="baths">
+        <option value="1" selected>1 Bath</option>
+        <option value="2">2 Baths</option>
+        <option value="3">3 Baths</option>
+        <option value="4">4 Baths</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Sofa Bed (adds 2 extra guests)</label>
+    <div class="toggle-group">
+      <button class="toggle-opt selected" id="opt-sofabed-yes" onclick="selectSofaBed(true)">🛋 Yes — Sofa Bed</button>
+      <button class="toggle-opt" id="opt-sofabed-no" onclick="selectSofaBed(false)">❌ No Sofa Bed</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Max Guests per Stay <span style="color:var(--accent);font-size:11px;" id="guestCalcNote">(auto-calculated)</span></label>
+    <div id="maxGuestsDisplay" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:15px;color:var(--accent);font-weight:600;"></div>
+  </div>
+
+  <div class="field">
+    <label>Furnished / Unfurnished</label>
+    <div class="toggle-group">
+      <button class="toggle-opt selected" id="opt-furnished" onclick="selectFurnished('furnished')">🛋️ Furnished</button>
+      <button class="toggle-opt" id="opt-unfurnished" onclick="selectFurnished('unfurnished')">🏠 Unfurnished</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Set Up Cost</label>
+    <div class="toggle-group" style="flex-wrap:wrap;gap:8px;">
+      <button class="toggle-opt" id="opt-setup-soft" onclick="selectSetup('soft')" style="flex:1;min-width:calc(33% - 6px);font-size:13px;padding:10px 6px;">🪑 Soft Set Up</button>
+      <button class="toggle-opt selected" id="opt-setup-full" onclick="selectSetup('full')" style="flex:1;min-width:calc(33% - 6px);font-size:13px;padding:10px 6px;">🏡 Full Set Up</button>
+      <button class="toggle-opt" id="opt-setup-tbc" onclick="selectSetup('tbc')" style="flex:1;min-width:calc(33% - 6px);font-size:13px;padding:10px 6px;">❓ To Be Confirmed</button>
+    </div>
+  </div>
+
+  <div class="section-label">Agreement</div>
+
+  <div class="field">
+    <label>Management Start Date *</label>
+    <input type="date" id="startDate" />
+  </div>
+
+  <button class="generate-btn" id="generateBtn" onclick="generateContract()">
+    Generate Draft Contract
+  </button>
+
+  <!-- Action Panel (appears after generation) -->
+  <div class="action-panel" id="actionPanel">
+    <div class="action-header">
+      <span class="check">✓</span>
+      <div>
+        <div class="label">Contract ready</div>
+        <div class="sub" id="contractSummary"></div>
+      </div>
+    </div>
+    <div class="action-buttons">
+      <button class="send-btn download" onclick="downloadPDF()">
+        <span class="icon">📄</span>
+        <div class="btn-text">
+          <div class="title">Download PDF</div>
+          <div class="desc">Save contract to your device</div>
+        </div>
+      </button>
+      <button class="send-btn email" onclick="sendEmail()">
+        <span class="icon">✉️</span>
+        <div class="btn-text">
+          <div class="title">Send via Email</div>
+          <div class="desc">Opens mail app with pre-filled message</div>
+        </div>
+      </button>
+      <button class="send-btn whatsapp" onclick="sendWhatsApp()">
+        <span class="icon">💬</span>
+        <div class="btn-text">
+          <div class="title">Send via WhatsApp</div>
+          <div class="desc">Pre-filled message · attach PDF manually</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- HISTORY VIEW -->
+<div class="view" id="view-history">
+  <div id="historyList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let furnishedState = 'furnished';
+let sofaBedState = true;
+let setupCostState = 'full';
+let generatedPdfBytes = null;
+let currentContractData = null;
+
+// ─── Guest calc: base = beds × 2 (bedroom only)
+// Sofa bed always adds 2 on top. Standard counts assume sofa bed included:
+// 1bed+sofa=4, 2bed+sofa=6, 3bed+sofa=8, 4bed+sofa=10
+function calcMaxGuests(beds, hasSofaBed) {
+  const bedroomOnly = parseInt(beds) * 2;
+  return hasSofaBed ? bedroomOnly + 2 : bedroomOnly;
+}
+
+function updateGuestDisplay() {
+  const beds = document.getElementById('beds').value;
+  const g = calcMaxGuests(beds, sofaBedState);
+  document.getElementById('maxGuestsDisplay').textContent = `${g} Guests`;
+}
+
+// Init guest display when beds changes
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('beds').addEventListener('change', updateGuestDisplay);
+  updateGuestDisplay();
+});
+// Also update immediately on script load
+setTimeout(updateGuestDisplay, 100);
+
+// ─── Helpers ─────────────────────────────────────────────
+function selectFurnished(val) {
+  furnishedState = val;
+  document.getElementById('opt-furnished').classList.toggle('selected', val === 'furnished');
+  document.getElementById('opt-unfurnished').classList.toggle('selected', val === 'unfurnished');
+}
+
+function selectSofaBed(val) {
+  sofaBedState = val;
+  document.getElementById('opt-sofabed-yes').classList.toggle('selected', val === true);
+  document.getElementById('opt-sofabed-no').classList.toggle('selected', val === false);
+  updateGuestDisplay();
+}
+
+function selectSetup(val) {
+  setupCostState = val;
+  ['soft','full','tbc'].forEach(v => {
+    document.getElementById(`opt-setup-${v}`).classList.toggle('selected', v === val);
+  });
+
+}
+
+function switchTab(tab) {
+  document.getElementById('view-new').classList.toggle('active', tab === 'new');
+  document.getElementById('view-history').classList.toggle('active', tab === 'history');
+  document.getElementById('tab-new').classList.toggle('active', tab === 'new');
+  document.getElementById('tab-history').classList.toggle('active', tab === 'history');
+  if (tab === 'history') renderHistory();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// Set today as default date
+document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+
+// ─── History (localStorage) ───────────────────────────────
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('propDraftHistory') || '[]'); }
+  catch(e) { return []; }
+}
+function saveToHistory(data) {
+  const hist = getHistory();
+  data.savedAt = new Date().toISOString();
+  data.id = Date.now();
+  hist.unshift(data);
+  localStorage.setItem('propDraftHistory', JSON.stringify(hist.slice(0, 50)));
+}
+function deleteFromHistory(id) {
+  const hist = getHistory().filter(h => h.id !== id);
+  localStorage.setItem('propDraftHistory', JSON.stringify(hist));
+  renderHistory();
+}
+function renderHistory() {
+  const hist = getHistory();
+  const el = document.getElementById('historyList');
+  if (!hist.length) {
+    el.innerHTML = `<div class="history-empty"><div class="icon">🏘️</div><p>No saved properties yet.<br>Generate a contract to save one.</p></div>`;
+    return;
+  }
+  el.innerHTML = hist.map(h => `
+    <div class="property-card">
+      <div class="addr">${h.propAddress}</div>
+      <div class="meta">
+        <span>👤 ${h.hostName}</span>
+        <span>🛏 ${h.beds} bed · 🚿 ${h.baths} bath</span>
+        ${h.sofaBed ? '<span>🛋 Sofa bed</span>' : ''}
+        <span>👥 Max ${h.maxGuests}</span>
+        <span>🏗 ${h.setupCost === 'soft' ? 'Soft Set Up' : h.setupCost === 'full' ? 'Full Set Up' : 'TBC'}</span>
+      </div>
+      <div class="date-badge">From ${formatDate(h.startDate)}</div>
+      <div class="card-actions">
+        <button class="card-btn" onclick='loadProperty(${JSON.stringify(h)})'>📝 Load & Edit</button>
+        <button class="card-btn" onclick='regenerateFromHistory(${JSON.stringify(h)})'>📄 Re-generate PDF</button>
+        <button class="card-btn danger" onclick="deleteFromHistory(${h.id})">🗑 Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+function loadProperty(h) {
+  document.getElementById('hostName').value = h.hostName;
+  document.getElementById('companyName').value = h.companyName;
+  document.getElementById('propAddress').value = h.propAddress;
+  document.getElementById('beds').value = h.beds;
+  document.getElementById('baths').value = h.baths;
+  document.getElementById('startDate').value = h.startDate;
+  selectFurnished(h.furnished);
+  selectSofaBed(h.sofaBed !== undefined ? h.sofaBed : true);
+  selectSetup(h.setupCost || 'full');
+  updateGuestDisplay();
+  switchTab('new');
+  document.getElementById('actionPanel').classList.remove('visible');
+  showToast('Property loaded ✓');
+}
+function regenerateFromHistory(h) {
+  loadProperty(h);
+  setTimeout(() => generateContract(), 300);
+}
+
+// ─── PDF Generation ───────────────────────────────────────
+async function generateContract() {
+  const hostName = document.getElementById('hostName').value.trim();
+  const companyName = document.getElementById('companyName').value.trim();
+  const propAddress = document.getElementById('propAddress').value.trim();
+  const beds = document.getElementById('beds').value;
+  const baths = document.getElementById('baths').value;
+  const maxGuests = calcMaxGuests(beds, sofaBedState);
+  const startDate = document.getElementById('startDate').value;
+  const furnished = furnishedState;
+  const sofaBed = sofaBedState;
+  const setupCost = setupCostState;
+
+  if (!hostName || !companyName || !propAddress || !startDate) {
+    showToast('⚠️ Please fill in all required fields');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Generating PDF...';
+
+  currentContractData = { hostName, companyName, propAddress, beds, baths, maxGuests, startDate, furnished, sofaBed, setupCost };
+
+  try {
+    generatedPdfBytes = await buildPDF(currentContractData);
+    saveToHistory(currentContractData);
+
+    // Show action panel
+    document.getElementById('contractSummary').textContent = `${propAddress} · ${hostName}`;
+    document.getElementById('actionPanel').classList.add('visible');
+    showToast('Contract generated ✓');
+  } catch(e) {
+    showToast('Error generating PDF');
+    console.error(e);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Regenerate Contract';
+}
+
+async function buildPDF(d) {
+  const { PDFDocument, StandardFonts, rgb, PageSizes } = PDFLib;
+  const doc = await PDFDocument.create();
+  const timesRoman = await doc.embedFont(StandardFonts.TimesRoman);
+  const timesBold = await doc.embedFont(StandardFonts.TimesRomanBold);
+  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+  const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const pageW = 595.28; // A4
+  const pageH = 841.89;
+  const margin = 56;
+  const contentW = pageW - margin * 2;
+
+  // Colors
+  const black = rgb(0.05, 0.05, 0.05);
+  const gold = rgb(0.65, 0.48, 0.2);
+  const lightGray = rgb(0.95, 0.95, 0.95);
+  const midGray = rgb(0.5, 0.5, 0.5);
+
+  const formattedDate = formatDate(d.startDate);
+  const furnishedText = d.furnished === 'furnished' ? 'furnished' : 'unfurnished';
+
+  let pages = [];
+  let curPage, curY;
+
+  function addPage() {
+    const p = doc.addPage([pageW, pageH]);
+    pages.push(p);
+    curPage = p;
+    curY = pageH - margin;
+
+    // Header bar
+    curPage.drawRectangle({ x: 0, y: pageH - 40, width: pageW, height: 40, color: rgb(0.1, 0.1, 0.18) });
+    curPage.drawText('MANAGEMENT AGREEMENT — DRAFT', { x: margin, y: pageH - 26, font: helveticaBold, size: 9, color: rgb(0.8, 0.66, 0.43) });
+    curPage.drawText(`${d.propAddress}`, { x: pageW - margin - 200, y: pageH - 26, font: helvetica, size: 8, color: rgb(0.7, 0.7, 0.7) });
+
+    // Footer
+    curPage.drawLine({ start: { x: margin, y: 36 }, end: { x: pageW - margin, y: 36 }, thickness: 0.5, color: rgb(0.8, 0.8, 0.8) });
+    curPage.drawText(`Page ${pages.length}`, { x: pageW / 2 - 12, y: 22, font: helvetica, size: 8, color: midGray });
+    curPage.drawText('DRAFT — FOR REVIEW ONLY', { x: margin, y: 22, font: helveticaBold, size: 7, color: rgb(0.8, 0.3, 0.3) });
+
+    curY = pageH - 60;
+    return p;
+  }
+
+  function checkY(needed = 20) {
+    if (curY < margin + 60 + needed) addPage();
+  }
+
+  function drawText(text, opts = {}) {
+    const { x = margin, size = 10, font = timesRoman, color = black, indent = 0 } = opts;
+    curPage.drawText(text, { x: x + indent, y: curY, size, font, color });
+    curY -= (opts.lineHeight || size * 1.6);
+  }
+
+  function drawWrapped(text, opts = {}) {
+    const { size = 10, font = timesRoman, color = black, indent = 0, maxW } = opts;
+    const lh = opts.lineHeight || size * 1.5;
+    const width = (maxW || contentW) - indent;
+    const words = text.split(' ');
+    let line = '';
+    for (let w of words) {
+      const test = line ? line + ' ' + w : w;
+      const tw = font.widthOfTextAtSize(test, size);
+      if (tw > width && line) {
+        checkY(lh + 10);
+        curPage.drawText(line, { x: margin + indent, y: curY, size, font, color });
+        curY -= lh;
+        line = w;
+      } else { line = test; }
+    }
+    if (line) {
+      checkY(lh + 10);
+      curPage.drawText(line, { x: margin + indent, y: curY, size, font, color });
+      curY -= lh;
+    }
+  }
+
+  function space(n = 8) { curY -= n; }
+
+  function sectionHeading(title) {
+    checkY(30);
+    space(6);
+    curPage.drawRectangle({ x: margin - 4, y: curY - 4, width: contentW + 8, height: 22, color: rgb(0.96, 0.94, 0.9) });
+    curPage.drawText(title, { x: margin + 2, y: curY + 2, size: 10, font: timesBold, color: gold });
+    curY -= 24;
+    space(4);
+  }
+
+  function clauseHeading(num, title) {
+    checkY(24);
+    space(4);
+    drawText(`${num}. ${title}`, { font: timesBold, size: 10 });
+    space(2);
+  }
+
+  function clause(num, text) {
+    checkY(16);
+    drawWrapped(`${num}  ${text}`, { size: 10, indent: 0 });
+    space(3);
+  }
+
+  // ── PAGE 1 ──────────────────────────────────────────────
+  addPage();
+
+  // Title block
+  curPage.drawRectangle({ x: margin - 4, y: curY - 70, width: contentW + 8, height: 82, color: rgb(0.1, 0.1, 0.18) });
+  curPage.drawText('MANAGEMENT AGREEMENT', { x: margin + 10, y: curY - 18, size: 18, font: timesBold, color: rgb(0.9, 0.75, 0.45) });
+  curPage.drawText(`DATED: ${formattedDate}`, { x: margin + 10, y: curY - 38, size: 11, font: timesRoman, color: rgb(0.85, 0.85, 0.85) });
+  curPage.drawText('DRAFT — FOR REVIEW ONLY', { x: margin + 10, y: curY - 56, size: 9, font: helveticaBold, color: rgb(0.9, 0.5, 0.5) });
+  curY -= 90;
+
+  space(14);
+  sectionHeading('PARTIES');
+
+  drawWrapped(`This agreement is made between:`, { size: 10 });
+  space(6);
+  drawWrapped(`1.  ${d.hostName} ("the Host", "you" and "your" shall be construed accordingly)`, { size: 10 });
+  space(6);
+  drawWrapped(`2.  ${d.companyName}, incorporated and registered in England and Wales ("the Property Manager", "we," "us" and "our" shall be construed accordingly).`, { size: 10 });
+  space(8);
+
+  sectionHeading('RECITAL');
+  drawWrapped(`As a third party management agent, we provide services to Hosts and Guests who have arranged short term lets via a Hosting Platform.`, { size: 10 });
+  space(6);
+
+  sectionHeading('1. INTERPRETATION');
+  clause('1.1', '"Business Day" means any day other than a Saturday, Sunday or public or bank holiday in England.');
+  clause('1.2', '"Contract Period" means the period commencing on the date of this agreement and ending on the date on which this agreement is terminated (inclusive) in accordance with clause 3.');
+  clause('1.3', '"Guest" means someone who rents the Property via the Hosting Platform.');
+  clause('1.4', '"Host" means a Member who is an owner or Authorised Tenant of an Accommodation and who is using the Services in connection with the listing and rental of an Accommodation principally through a Third Party Platform.');
+  clause('1.5', '"Hosting Platform" means a third party platform that connects Hosts who have Accommodations to rent with Guests seeking to rent Accommodations.');
+  clause('1.6', '"Insolvency Event" means in respect of any person: (i) except as part of a voluntary reorganisation, restructuring or scheme of amalgamation it goes into liquidation within the meaning of section 247 of the Insolvency Act 1996; (ii) it is dissolved, or is removed from the Register of Companies, or ceases to exist; (iii) an administration order is made in respect of it or it enters into administration; (iv) it suffers the appointment of a receiver or receiver and manager over the whole or a substantial part of its undertaking, property, revenue or assets; or (v) it enters into a voluntary arrangement under the Insolvency Act 1986 or a scheme of arrangement under the Companies Act 2006 with its creditors generally.');
+
+  // Highlight property clause
+  checkY(50);
+  const sofaBedNote = d.sofaBed ? ', sofa bed (sleeping 2 additional guests)' : '';
+  const setupLabel = d.setupCost === 'soft' ? 'Soft Set Up' : d.setupCost === 'full' ? 'Full Set Up' : 'To Be Confirmed';
+  curPage.drawRectangle({ x: margin - 4, y: curY - 38, width: contentW + 8, height: 50, color: rgb(1.0, 0.97, 0.88) });
+  drawWrapped(`1.7  "Property" means ${d.propAddress} (${beds(d)}, ${baths(d)}${sofaBedNote} — ${furnishedText}). Set Up Cost: ${setupLabel}.`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(2);
+
+  clause('1.8', '"Quarter" means a calendar quarter and "Quarterly" shall be construed accordingly.');
+  clause('1.9', '"Rental Income" means the rent and any other sums due or payable by a Guest pursuant to a Rental Agreement.');
+  clause('1.10', '"Rental Agreement" means the terms on which the Guest agrees with the Property Manager to rent the Property.');
+  clause('1.11', '"Services" means the services to be provided by us under this agreement as set out in Schedule 1, in respect of the Property.');
+
+  // PAGE 2+
+  sectionHeading('2. APPOINTMENT');
+  drawWrapped(`You hereby appoint us as agent to provide the Services upon the terms of this agreement and we hereby accept the appointment.`, { size: 10 });
+  space(6);
+
+  sectionHeading('3. DURATION OF THE AGREEMENT');
+  checkY(20);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 16, width: contentW + 8, height: 24, color: rgb(1.0, 0.97, 0.88) });
+  drawWrapped(`The appointment shall commence on ${formattedDate}.`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(6);
+
+  sectionHeading('4. SERVICE STANDARDS');
+  drawWrapped(`We agree with you, throughout the term of this agreement:`, { size: 10 });
+  space(4);
+  clause('4.1', 'to carry out the Services to a professional standard;');
+  clause('4.2', 'in all matters to act lawfully and in good faith towards you;');
+  clause('4.3', 'to devote as much of our time and attention to the performance of our responsibilities, duties and powers under this agreement as is reasonable for the purpose of fulfilling our obligations to you.');
+
+  sectionHeading('5. YOUR OBLIGATIONS');
+  drawWrapped(`You will:`, { size: 10 });
+  space(4);
+  clause('5.1', 'liaise and cooperate fully with us in the provision of the Services;');
+  clause('5.2', 'promptly give in writing any instructions and decisions requested by us or if such instructions or decisions are given verbally confirm them in writing within 7 days. We are not required to comply with any instructions not given or confirmed in writing;');
+  clause('5.3', 'pay our Management Fees and costs as per paragraph 6 below;');
+  clause('5.4', 'remove or lock away any expensive and fragile items in the Property and let us know about any particularly fragile or sensitive areas in the Property that you want us to bear in mind;');
+  clause('5.5', 'not, at any time during or following the provision of the Services, directly or indirectly solicit or entice away (or attempt to solicit or entice away) any of our employees or contractors, including cleaners, from our employment or engagement;');
+  clause('5.6', 'agree to indemnify and hold us harmless from and against any claims, liabilities, damages, losses and expenses including (without limitation) reasonable legal fees, arising out of, or in connection with, any breach by you of these terms and against any and all third party costs incurred by us in the proper provision of the Services;');
+  clause('5.7', 'ratify all acts, deeds and things properly done by us in accordance with this agreement in the provision of the Services during the continuance of this agreement;');
+  clause('5.8', 'act in accordance with the conditions of any permission, license or consent regulating the use of the Property as short stay premises;');
+  clause('5.9', 'comply with any laws regulating the letting of the Property for short stay use;');
+  clause('5.10', 'organise the provision of and payment for comprehensive building insurance;');
+  clause('5.11', 'ensure that all statutory health and safety requirements are complied with, including annual gas safety checks, annual emergency light tests, annual smoke alarm tests and five year electrical tests. Also provide prior to starting contract gas and electricity meter readings;');
+  clause('5.12', 'comply with regulations with your lender if applicable;');
+  clause('5.13', 'pay the excess of any Repairs over £100 labour only.');
+
+  sectionHeading('6. FEES AND EXPENSES');
+  checkY(50);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 44, width: contentW + 8, height: 56, color: rgb(1.0, 0.97, 0.88) });
+  drawWrapped(`6.1  The rental monthly income for the landlord would be 75% of the total monthly revenue net from marketing platforms. The landlord will be responsible for paying all utility bills — electricity, water, council tax, TV licence and broadband. The remaining 25% management fee comes to the property agent to cover all communication, maintenance, cleaning and marketing costs to manage the apartment.`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(4);
+  checkY(20);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 16, width: contentW + 8, height: 24, color: rgb(1.0, 0.97, 0.88) });
+  drawWrapped(`The property is provided ${furnishedText}.`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(8);
+
+  clause('6.2', 'Any such expenses for which you are required to reimburse us under clause 6.1 will be invoiced to you monthly in arrears at the end of each month and each such invoice will be accompanied by full evidence (including third party invoices) of the amounts invoiced to you.');
+  clause('6.3', 'Value added tax, where applicable, will also be due and payable on payments due under this clause at the rates then prevailing in accordance with the Value Added Tax Act 1994.');
+
+  sectionHeading('7. TERMINATION');
+  checkY(20);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 16, width: contentW + 8, height: 24, color: rgb(1.0, 0.97, 0.88) });
+  drawWrapped(`7.1  The appointment shall commence on ${formattedDate}. Either party has the right to terminate this agreement by giving 2 months' notice in writing by email at any time during this agreement.`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(4);
+
+  clause('7.2', 'We shall be entitled to terminate this agreement immediately by notice in writing in the following circumstances: (i) you suffer an Insolvency Event; or (ii) you fail to pay any amount properly due to us from you under this agreement within 30 Business Days of us validly invoicing you in respect of the same.');
+  clause('7.3', 'Notwithstanding the termination or expiry of this agreement, this clause and all the provisions of this agreement which are expressed to have effect on or at any time after the termination of this agreement shall survive such termination.');
+
+  sectionHeading('9. CONTRACTS (RIGHTS OF THIRD PARTIES) ACT 1999');
+  clause('9.1', 'For the purposes of the Contracts (Rights of Third Parties) Act 1999 it is agreed that nothing in this agreement shall confer on any third party any right to enforce or any benefit of any term of this agreement.');
+
+  sectionHeading('10. JURISDICTION');
+  drawWrapped(`This agreement shall be governed by and construed in accordance with the law of England and Wales and each party agrees to submit to the exclusive jurisdiction of the courts of England and Wales.`, { size: 10 });
+  space(6);
+
+  sectionHeading('11. NOTICES');
+  clause('11.1', 'Any notice to be given under this agreement shall be in writing and shall be sent by first class mail or email (confirmed by first class mail), to the address of the relevant party set out at the head of this agreement, or such other address as that party may from time to time notify to the other party in accordance with this clause.');
+  clause('11.2', 'Notices sent as above shall be deemed to have been received two working days after the day of posting (in the case of inland first class mail).');
+
+  // Signatures
+  sectionHeading('SIGNATURES');
+  checkY(120);
+  space(10);
+
+  // Two columns for signatures
+  const col1x = margin;
+  const col2x = margin + contentW / 2 + 10;
+  const sigY = curY;
+
+  curPage.drawText('Signed for and on behalf of the Host:', { x: col1x, y: sigY, size: 10, font: timesBold, color: black });
+  curPage.drawText('Signed for and on behalf of the Property Manager:', { x: col2x, y: sigY, size: 10, font: timesBold, color: black });
+
+  curPage.drawLine({ start: { x: col1x, y: sigY - 40 }, end: { x: col1x + contentW / 2 - 20, y: sigY - 40 }, thickness: 0.8, color: midGray });
+  curPage.drawLine({ start: { x: col2x, y: sigY - 40 }, end: { x: col2x + contentW / 2 - 10, y: sigY - 40 }, thickness: 0.8, color: midGray });
+
+  curPage.drawText(`Name: ${d.hostName}`, { x: col1x, y: sigY - 55, size: 9, font: timesRoman, color: black });
+  curPage.drawText(`Company: ${d.companyName}`, { x: col2x, y: sigY - 55, size: 9, font: timesRoman, color: black });
+
+  curPage.drawText(`Date: ${formattedDate}`, { x: col1x, y: sigY - 70, size: 9, font: timesRoman, color: black });
+  curPage.drawText(`Date: ${formattedDate}`, { x: col2x, y: sigY - 70, size: 9, font: timesRoman, color: black });
+
+  curY = sigY - 90;
+
+  // ── SCHEDULE 1 ──────────────────────────────────────────
+  addPage();
+  space(10);
+  curPage.drawText('SCHEDULE 1 — THE SERVICES', { x: margin, y: curY, size: 14, font: timesBold, color: gold });
+  curY -= 24;
+  space(6);
+
+  sectionHeading('1. GENERAL MANAGEMENT');
+  drawWrapped(`We will:`, { size: 10 });
+  space(4);
+  clause('1.1', 'ensure the Property is marketed via a range of offline and online marketing sources such as Airbnb, Homeaway, Booking.com;');
+  clause('1.2', 'communicate directly with guests as the Owner\'s agent and handle all matters relating to their short stays;');
+
+  checkY(30);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 26, width: contentW + 8, height: 38, color: rgb(1.0, 0.97, 0.88) });
+  const sofaBedClause = d.sofaBed
+    ? ` The property has a sofa bed in the living area accommodating 2 additional guests.`
+    : '';
+  drawWrapped(`1.3  arrange the check-in for each Guest — maximum number per stay: ${d.maxGuests} people (${beds(d)} = ${parseInt(d.beds)*2} bedroom guests${d.sofaBed ? ' + 2 sofa bed guests' : ''}).${sofaBedClause}`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(3);
+
+  clause('1.4', 'inspect the Property at least once per week to ensure that the Property is being kept in reasonable condition;');
+  checkY(30);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 26, width: contentW + 8, height: 38, color: rgb(1.0, 0.97, 0.88) });
+  const setupLabel2 = d.setupCost === 'soft' ? 'Soft Set Up' : d.setupCost === 'full' ? 'Full Set Up' : 'To Be Confirmed';
+  drawWrapped(`1.5  prepare an inventory and schedule of condition at the beginning of each Rental Agreement and check all items are intact at the end of the Rental Agreement. Set Up Cost: ${setupLabel2}.`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(3);
+
+  checkY(30);
+  curPage.drawRectangle({ x: margin - 4, y: curY - 26, width: contentW + 8, height: 38, color: rgb(1.0, 0.97, 0.88) });
+  const sofaBedLine = d.sofaBed ? ' The property includes a sofa bed for 2 additional guests.' : '';
+  drawWrapped(`1.6  furniture and accessories for the Property will be provided ${furnishedText === 'furnished' ? 'by the Landlord — by end of the agreement items will be taken out' : '— property is provided unfurnished'}.${sofaBedLine}`, { size: 10, color: rgb(0.3, 0.2, 0) });
+  space(3);
+
+  clause('1.7', 'provide Guests with house rules relating to use of appliances, non-smoking and anti-social behaviour;');
+  clause('1.8', 'ensure that the Property available for occupancy by Guests is "guest ready";');
+  clause('1.9', 'provide a free of charge professional clean of the Property at the beginning and end of each Rental Agreement;');
+  clause('1.10', 'photograph the Property for marketing and advertising purposes;');
+  clause('1.11', 'advise you in respect of and supervise any action necessary in connection with any breach of covenant by any Guest.');
+
+  sectionHeading('2. REPAIRS');
+  drawWrapped(`We will:`, { size: 10 });
+  space(4);
+  clause('2.1', 'monitor and prepare property maintenance schedules;');
+  clause('2.2', 'take reasonable steps to ensure that all third party costs incurred by us or you in respect of the repair and maintenance of the Property are recovered in full from a guest in accordance with the terms of a rental agreement but not to include commencing legal proceedings.');
+
+  // Done
+  return await doc.save();
+}
+
+function beds(d) { return `${d.beds} bedroom${d.beds > 1 ? 's' : ''}`; }
+function baths(d) { return `${d.baths} bathroom${d.baths > 1 ? 's' : ''}`; }
+
+// ─── Download PDF ─────────────────────────────────────────
+function downloadPDF() {
+  if (!generatedPdfBytes) return;
+  const blob = new Blob([generatedPdfBytes], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const addr = currentContractData.propAddress.replace(/[^a-z0-9]/gi, '_').substring(0, 30);
+  a.href = url;
+  a.download = `Management_Agreement_${addr}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('PDF downloaded ✓');
+}
+
+// ─── Send Email ───────────────────────────────────────────
+function sendEmail() {
+  if (!currentContractData) return;
+  const d = currentContractData;
+  const subject = encodeURIComponent(`Management Agreement Draft — ${d.propAddress}`);
+  const body = encodeURIComponent(
+`Dear ${d.hostName},
+
+Please find attached the draft Management Agreement for review.
+
+Property Details:
+• Address: ${d.propAddress}
+• Bedrooms: ${d.beds} | Bathrooms: ${d.baths}${d.sofaBed ? '\n• Sofa Bed: Yes (+2 guests)' : ''}
+• Max Guests per Stay: ${d.maxGuests}
+• Furnished: ${d.furnished === 'furnished' ? 'Yes' : 'No'}
+• Set Up Cost: ${d.setupCost === 'soft' ? 'Soft Set Up' : d.setupCost === 'full' ? 'Full Set Up' : 'To Be Confirmed'}
+• Management Start Date: ${formatDate(d.startDate)}
+
+Please review the agreement carefully. Once you are happy with the terms, please sign and return a copy.
+
+If you have any questions or wish to discuss any of the terms, please do not hesitate to get in touch.
+
+Kind regards,
+${d.companyName}`
+  );
+  window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  showToast('Mail app opening… attach your PDF');
+  setTimeout(downloadPDF, 800);
+}
+
+// ─── Send WhatsApp ────────────────────────────────────────
+function sendWhatsApp() {
+  if (!currentContractData) return;
+  const d = currentContractData;
+  const msg = encodeURIComponent(
+`Hello ${d.hostName} 👋
+
+Please find the *draft Management Agreement* for your review.
+
+*Property Details:*
+📍 ${d.propAddress}
+🛏 ${d.beds} Bed · 🚿 ${d.baths} Bath${d.sofaBed ? '\n🛋 Sofa Bed: Yes (+2 guests)' : ''}
+👥 Max ${d.maxGuests} guests
+${d.furnished === 'furnished' ? '🛋️ Furnished' : '🏠 Unfurnished'}
+🏗 Set Up: ${d.setupCost === 'soft' ? 'Soft Set Up' : d.setupCost === 'full' ? 'Full Set Up' : 'To Be Confirmed'}
+📅 Start date: ${formatDate(d.startDate)}
+
+Please review the attached PDF and let us know if you have any questions or amendments.
+
+Kind regards,
+${d.companyName}`
+  );
+  window.open(`https://wa.me/?text=${msg}`, '_blank');
+  showToast('WhatsApp opened — attach your PDF');
+  setTimeout(downloadPDF, 800);
+}
+</script>
+</body>
+</html>
